@@ -1,0 +1,14 @@
+{
+  "name": "My Ubuntu C++ Dev",
+  "image": "my-ubuntu-dev:latest",
+  "workspaceFolder": "/workspace",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-vscode.cpptools",       // C/C++ 智能提示
+        "ms-vscode.cmake-tools"     // CMake 支持（可选）
+      ]
+    }
+  },
+  "remoteUser": "root"
+}

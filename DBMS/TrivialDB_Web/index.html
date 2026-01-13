@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrivialDB Web Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        .sql-input-section {
+            margin-bottom: 20px;
+        }
+
+        .sql-input-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        #sql-input {
+            width: 100%;
+            height: 200px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+        }
+
+        #sql-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        #execute-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        #execute-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        #clear-btn {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        #clear-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .result-section {
+            margin-top: 30px;
+        }
+
+        .result-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        #result-container {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 200px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background-color: rgba(102, 126, 234, 0.05);
+        }
+
+        .response-text {
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(102, 126, 234, 0.3);
+            border-radius: 50%;
+            border-top-color: #667eea;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        #loading-indicator {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .example-queries {
+            margin-top: 20px;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .example-queries h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .example-queries ul {
+            list-style-type: none;
+        }
+
+        .example-queries li {
+            margin-bottom: 8px;
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .example-queries li:before {
+            content: "▶";
+            color: #667eea;
+            position: absolute;
+            left: 0;
+        }
+
+        .example-queries li:hover {
+            color: #667eea;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        /* 结果表格样式 */
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+            font-size: 14px;
+            text-align: left;
+            background-color: #fff;
+            border-radius: 5px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .result-table th, .result-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .result-table th {
+            background-color: #4CAF50;
+            color: white;
+            font-weight: bold;
+        }
+
+        .result-table tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+
+        .result-table tr:hover {
+            background-color: #e8f5e9;
+        }
+
+        /* 信息消息样式 */
+        .info-message {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #e3f2fd;
+            color: #1565c0;
+            border-radius: 3px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .content {
+                padding: 15px;
+            }
+            
+            button {
+                padding: 10px 20px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>TrivialDB Web Interface</h1>
+            <p>通过Web界面执行SQL查询，轻松管理您的数据库</p>
+        </div>
+        
+        <div class="content">
+            <div class="sql-input-section">
+                <h2>SQL查询输入</h2>
+                <textarea id="sql-input" placeholder="请输入SQL语句..."></textarea>
+                
+                <div class="button-group">
+                    <button id="execute-btn">执行SQL</button>
+                    <button id="clear-btn">清空</button>
+                    <div id="loading-indicator">
+                        <div class="loading"></div>
+                        执行中...
+                    </div>
+                </div>
+                
+                <div class="example-queries">
+                    <h3>示例查询</h3>
+                    <ul>
+                        <li onclick="insertExample('CREATE DATABASE test_db;')">创建数据库</li>
+                        <li onclick="insertExample('USE test_db;')">使用数据库</li>
+                        <li onclick="insertExample('CREATE TABLE users (id INT PRIMARY KEY, name VARCHAR(50), age INT);')">创建表</li>
+                        <li onclick="insertExample('INSERT INTO users VALUES (1, \'Alice\', 25);')">插入数据</li>
+                        <li onclick="insertExample('SELECT * FROM users;')">查询数据</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="result-section">
+                <h2>执行结果</h2>
+                <div id="result-container">
+                    <p style="color: #666; text-align: center; padding: 40px;">执行SQL语句后，结果将显示在这里</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const sqlInput = document.getElementById('sql-input');
+        const executeBtn = document.getElementById('execute-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const resultContainer = document.getElementById('result-container');
+        const loadingIndicator = document.getElementById('loading-indicator');
+
+        // 执行SQL按钮点击事件
+        executeBtn.addEventListener('click', executeSQL);
+
+        // 清空按钮点击事件
+        clearBtn.addEventListener('click', () => {
+            sqlInput.value = '';
+            resultContainer.innerHTML = '<p style="color: #666; text-align: center; padding: 40px;">执行SQL语句后，结果将显示在这里</p>';
+        });
+
+        // 按Ctrl+Enter执行SQL
+        sqlInput.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'Enter') {
+                executeSQL();
+            }
+        });
+
+        // 执行SQL函数
+        async function executeSQL() {
+            const sql = sqlInput.value.trim();
+            
+            if (!sql) {
+                showError('请输入SQL语句');
+                return;
+            }
+
+            // 显示加载状态
+            loadingIndicator.style.display = 'flex';
+            executeBtn.disabled = true;
+            resultContainer.innerHTML = '';
+
+            try {
+                const response = await fetch('/execute_sql', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ sql: sql })
+                });
+
+                const result = await response.json();
+                displayResult(result);
+            } catch (error) {
+                showError('请求失败: ' + error.message);
+            } finally {
+                // 隐藏加载状态
+                loadingIndicator.style.display = 'none';
+                executeBtn.disabled = false;
+            }
+        }
+
+        // 显示结果
+        function displayResult(result) {
+            if (!result) {
+                showError('无效的响应');
+                return;
+            }
+
+            // 显示状态
+            const statusDiv = document.createElement('div');
+            statusDiv.className = `status ${result.error ? 'error' : 'success'}`;
+            statusDiv.textContent = result.error ? '执行失败' : '执行成功';
+            resultContainer.appendChild(statusDiv);
+
+            // 显示结果
+            if (result.result) {
+                // 尝试解析为表格数据
+                if (result.result.includes(',') && result.result.includes('\n')) {
+                    parseAndDisplayTable(result.result);
+                } else {
+                    displayText(result.result);
+                }
+            } else {
+                const emptyMessage = document.createElement('p');
+                emptyMessage.textContent = '执行结果为空';
+                emptyMessage.style.color = '#666';
+                resultContainer.appendChild(emptyMessage);
+            }
+        }
+
+        // 解析并显示表格
+        function parseAndDisplayTable(text) {
+            const lines = text.split('\n').filter(line => line.trim() !== '');
+            if (lines.length < 2) {
+                displayText(text);
+                return;
+            }
+
+            // 查找结果信息行
+            const infoLineIndex = lines.findIndex(line => line.startsWith('[Info]'));
+            const dataLines = infoLineIndex > 0 ? lines.slice(0, infoLineIndex) : lines;
+            
+            if (dataLines.length < 2) {
+                displayText(text);
+                return;
+            }
+
+            const table = document.createElement('table');
+            table.className = 'result-table';
+            
+            // 创建表头
+            const thead = document.createElement('thead');
+            const headerRow = document.createElement('tr');
+            const headers = dataLines[0].split(',').map(h => h.trim());
+            headers.forEach(col => {
+                const th = document.createElement('th');
+                th.textContent = col;
+                headerRow.appendChild(th);
+            });
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+
+            // 创建表体
+            const tbody = document.createElement('tbody');
+            for (let i = 1; i < dataLines.length; i++) {
+                const rowData = dataLines[i].split(',').map(d => d.trim());
+                if (rowData.length === headers.length) {
+                    const tr = document.createElement('tr');
+                    rowData.forEach(cell => {
+                        const td = document.createElement('td');
+                        td.textContent = cell;
+                        tr.appendChild(td);
+                    });
+                    tbody.appendChild(tr);
+                }
+            }
+            table.appendChild(tbody);
+
+            resultContainer.appendChild(table);
+
+            // 显示结果信息
+            if (infoLineIndex > 0) {
+                const infoDiv = document.createElement('div');
+                infoDiv.className = 'info-message';
+                infoDiv.textContent = lines[infoLineIndex];
+                resultContainer.appendChild(infoDiv);
+            }
+        }
+
+        // 显示表格
+        function displayTable(data) {
+            const table = document.createElement('table');
+            
+            // 创建表头
+            const thead = document.createElement('thead');
+            const headerRow = document.createElement('tr');
+            
+            // 获取列名（假设所有对象有相同的键）
+            const columns = Object.keys(data[0]);
+            columns.forEach(col => {
+                const th = document.createElement('th');
+                th.textContent = col;
+                headerRow.appendChild(th);
+            });
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+
+            // 创建表体
+            const tbody = document.createElement('tbody');
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                columns.forEach(col => {
+                    const td = document.createElement('td');
+                    td.textContent = row[col] !== null ? row[col] : 'NULL';
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+
+            resultContainer.appendChild(table);
+        }
+
+        // 显示文本结果
+        function displayText(text) {
+            const textDiv = document.createElement('div');
+            textDiv.className = 'response-text';
+            textDiv.textContent = text;
+            resultContainer.appendChild(textDiv);
+        }
+
+        // 显示错误
+        function showError(message) {
+            const statusDiv = document.createElement('div');
+            statusDiv.className = 'status error';
+            statusDiv.textContent = '执行失败';
+            resultContainer.appendChild(statusDiv);
+
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'response-text';
+            errorDiv.textContent = message;
+            resultContainer.appendChild(errorDiv);
+        }
+
+        // 插入示例SQL
+        function insertExample(sql) {
+            sqlInput.value = sql;
+            sqlInput.focus();
+        }
+    </script>
+</body>
+</html>
